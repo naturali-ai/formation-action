@@ -15,12 +15,18 @@ const actionYml = readFileSync(
 test('the pinned CLI has the commands and flags the action uses', () => {
   const [, version] = /default: (\d+\.\d+\.\d+)$/m.exec(actionYml);
   const entry = installCli({ version, env: process.env });
-  for (const command of ['plan-formation', 'update-formation']) {
+  const common = ['project-id', 'template', 'parameters'];
+  const flags = {
+    'plan-formation': [...common, 'name', 'formation-id'],
+    'apply-formation': [...common, 'name'],
+    'update-formation': [...common, 'formation-id'],
+  };
+  for (const [command, names] of Object.entries(flags)) {
     const help = spawnSync(process.execPath, [entry, command, '--help'], {
       encoding: 'utf8',
     });
     assert.equal(help.status, 0, help.stderr);
-    for (const flag of ['project-id', 'formation-id', 'template', 'parameters']) {
+    for (const flag of names) {
       assert.match(help.stdout, new RegExp(`--${flag} `));
     }
   }

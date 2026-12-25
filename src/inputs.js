@@ -33,6 +33,16 @@ const parseParameters = (text) => {
   return parameters;
 };
 
+/** The formation the calls name: by its name, or by its id. */
+const readFormation = (env) => {
+  const name = read({ env, name: 'name' });
+  const formationId = read({ env, name: 'formation-id' });
+  if (Boolean(name) === Boolean(formationId)) {
+    throw new Error('Give exactly one of the inputs "name" and "formation-id".');
+  }
+  return { name, formationId };
+};
+
 export const readInputs = (env) => {
   for (const name of ['NATURALI_TOKEN', 'NATURALI_PROJECT_ID']) {
     if (!env[name]) {
@@ -55,7 +65,7 @@ export const readInputs = (env) => {
   return {
     mode: readChoice({ env, name: 'mode', choices: ['plan', 'deploy'] }),
     projectId: env.NATURALI_PROJECT_ID,
-    formationId: readRequired({ env, name: 'formation-id' }),
+    ...readFormation(env),
     template: readRequired({ env, name: 'template' }),
     parameters: parseParameters(read({ env, name: 'parameters' })),
     allowDeletes:

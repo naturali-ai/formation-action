@@ -40,6 +40,7 @@ const PLAN_WITH_DELETE = {
   ],
 };
 const DEPLOYED = {
+  id: 'form_1',
   status: 'active',
   error: null,
   outputs: { agent_id: 'agent_1' },
@@ -60,6 +61,7 @@ const runAction = ({ inputs = {}, env = {}, plan = PLAN, deploy } = {}) => {
     JSON.stringify({
       'plan-formation': { stdout: plan },
       'update-formation': deploy ?? { stdout: DEPLOYED },
+      'apply-formation': deploy ?? { stdout: DEPLOYED },
     })
   );
   const defaults = {
@@ -145,7 +147,42 @@ test('deploy plans, applies and returns the outputs', () => {
   const result = runAction({ inputs: { mode: 'deploy' } });
   assert.equal(result.status, 0, result.log);
   assert.deepEqual(result.commands, ['plan-formation', 'update-formation']);
+  assert.match(result.output, /formation-id<<.*\nform_1\n/);
   assert.match(result.output, /outputs<<.*\n\{"agent_id":"agent_1"\}\n/);
+});
+
+const BY_NAME = { name: 'my stack', 'formation-id': '' };
+
+test('plan by name sends the name', () => {
+  const result = runAction({ inputs: BY_NAME });
+  assert.equal(result.status, 0, result.log);
+  assert.deepEqual(result.commands, ['plan-formation']);
+  const { args } = result.calls.at(-1);
+  assert.equal(args[args.indexOf('--name') + 1], 'my stack');
+  assert.ok(!args.includes('--formation-id'));
+});
+
+test('deploy by name plans, then applies', () => {
+  const result = runAction({ inputs: { ...BY_NAME, mode: 'deploy' } });
+  assert.equal(result.status, 0, result.log);
+  assert.deepEqual(result.commands, ['plan-formation', 'apply-formation']);
+  const { args } = result.calls.at(-1);
+  assert.equal(args[args.indexOf('--name') + 1], 'my stack');
+});
+
+test('a failed deploy the CLI answers with success fails the step', () => {
+  const result = runAction({
+    inputs: { ...BY_NAME, mode: 'deploy' },
+    deploy: {
+      stdout: {
+        id: 'form_1',
+        status: 'failed',
+        error: { code: 'VALIDATION_FAILED', message: 'bad url' },
+      },
+    },
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.log, /::error::Deploy failed: VALIDATION_FAILED: bad url/);
 });
 
 test('deploy refuses a plan that deletes, and shows it', () => {
@@ -248,7 +285,8 @@ test('invalid inputs fail before anything runs', () => {
     { env: { NATURALI_TOKEN: '' }, error: /NATURALI_TOKEN/ },
     { env: { NATURALI_PROJECT_ID: '' }, error: /NATURALI_PROJECT_ID/ },
     { inputs: { mode: 'apply' }, error: /"mode" must be plan or deploy/ },
-    { inputs: { 'formation-id': '' }, error: /"formation-id" is required/ },
+    { inputs: { 'formation-id': '' }, error: /exactly one of/ },
+    { inputs: { name: 'stack' }, error: /exactly one of/ },
     { inputs: { 'allow-deletes': 'yes' }, error: /"allow-deletes"/ },
     { inputs: { 'wait-minutes': 'soon' }, error: /"wait-minutes"/ },
     { inputs: { 'cli-version': 'latest' }, error: /"cli-version"/ },
