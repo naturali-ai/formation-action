@@ -78,8 +78,9 @@ export const createCli = ({ entry, inputs, parametersFile, env }) => {
         command,
         '--project-id',
         inputs.projectId,
-        '--formation-id',
-        inputs.formationId,
+        ...(inputs.name
+          ? ['--name', inputs.name]
+          : ['--formation-id', inputs.formationId]),
         '--template',
         `@${inputs.template}`,
         ...(parametersFile ? ['--parameters', `@${parametersFile}`] : []),
@@ -98,6 +99,6 @@ export const createCli = ({ entry, inputs, parametersFile, env }) => {
 
   return {
     plan: () => run('plan-formation'),
-    deploy: () => run('update-formation'),
+    deploy: () => run(inputs.name ? 'apply-formation' : 'update-formation'),
   };
 };

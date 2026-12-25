@@ -35,25 +35,36 @@ jobs:
       - uses: naturali-ai/formation-action@v1
         with:
           mode: ${{ github.event_name == 'pull_request' && 'plan' || 'deploy' }}
-          formation-id: form_V1StGXR8Z5jdHi6B
+          name: my-app
           template: naturali/formation.yaml
         env:
           NATURALI_TOKEN: ${{ secrets.NATURALI_TOKEN }}
           NATURALI_PROJECT_ID: proj_V1StGXR8Z5jdHi6B
 ```
 
-`NATURALI_TOKEN` is a naturali API key, best restricted to the project. The
-formation must exist: create it once with `naturali create-formation`.
+`NATURALI_TOKEN` is a naturali API key, best restricted to the project.
 
 It is one step, so it goes before or after the job that deploys your app,
 whichever your app needs. It runs on Linux and macOS runners.
+
+## Which formation
+
+`name` is the formation's name in the project. The first deploy creates the
+formation and the next ones update it, so there is no id to look up.
+
+> [!WARNING]
+> Changing `name` creates a second formation and leaves the first one running.
+
+For a formation that already exists, `formation-id: form_…` in place of `name`
+rules that out: a wrong id fails.
 
 ## Inputs
 
 | Input | Default | Description |
 | --- | --- | --- |
 | `mode` | required | `plan` or `deploy` |
-| `formation-id` | required | The formation to plan or deploy |
+| `name` | one of the two | The formation's name; a deploy creates it when none holds the name |
+| `formation-id` | one of the two | The existing formation to plan or deploy |
 | `template` | required | Path of the template, from the workspace root |
 | `parameters` | none | One `Parameter=ENVIRONMENT_VARIABLE` per line |
 | `allow-deletes` | `false` | Lets a deploy delete the resources the template no longer declares |
@@ -65,6 +76,7 @@ whichever your app needs. It runs on Linux and macOS runners.
 | Output | Description |
 | --- | --- |
 | `has-changes` | `true` when the plan creates, updates or deletes anything |
+| `formation-id` | The deployed formation's id |
 | `outputs` | The formation's outputs after a deploy, as JSON |
 
 ## Parameters

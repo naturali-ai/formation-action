@@ -8,9 +8,14 @@ inputs:
   mode:
     description: '`plan` shows what a deploy would change and applies nothing; `deploy` applies the template.'
     required: true
+  name:
+    description: >-
+      The formation's name in the project. A deploy creates the formation when
+      none holds the name. Give either this or `formation-id`.
+    default: ''
   formation-id:
-    description: The formation to plan or deploy (`form_…`).
-    required: true
+    description: The existing formation to plan or deploy (`form_…`), in place of `name`.
+    default: ''
   template:
     description: Path of the template, from the workspace root.
     required: true
@@ -31,6 +36,8 @@ inputs:
 outputs:
   has-changes:
     description: '`true` when the plan creates, updates or deletes anything.'
+  formation-id:
+    description: The deployed formation's id.
   outputs:
     description: The formation's outputs after a deploy, as JSON.
 runs:

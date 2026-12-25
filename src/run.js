@@ -30,17 +30,21 @@ const review = ({ plan, inputs, github }) => {
 
 const reportDeploy = ({ formation, github }) => {
   if (formation.status !== 'active') {
-    throw new Error(`The deploy ended with the status ${formation.status}.`);
+    const reason = formation.error
+      ? `${formation.error.code}: ${formation.error.message}`
+      : 'no reason given';
+    throw new Error(`Deploy ${formation.status}: ${reason}`);
   }
   if (formation.error) {
     const { code, message } = formation.error;
     github.warning(`Deployed, with something left over. ${code}: ${message}`);
   }
+  github.output({ name: 'formation-id', value: formation.id });
   github.output({
     name: 'outputs',
     value: JSON.stringify(formation.outputs ?? {}),
   });
-  github.info('Deployed.');
+  github.info(`Deployed ${formation.id}.`);
 };
 
 export const run = async ({
