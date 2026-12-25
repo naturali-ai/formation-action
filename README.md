@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./.github/readme-banner.jpg" alt="naturali formation-action: plan on the pull request, deploy on merge" width="100%">
+</p>
+
 # formation-action
 
 A GitHub Action that plans and deploys a
